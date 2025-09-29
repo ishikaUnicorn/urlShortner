@@ -1,4 +1,5 @@
 import random
+import json
 
 counter = 0
 
@@ -11,17 +12,27 @@ mapp = {}
 
 
 def main(urls:[]):
+    with open("urlMap.json") as f:
+        # existing_urls=[lines.strip() for lines in f.readlines()] - wrong cause json has everything in 1 line
+        existing_urls=json.load(f)
     # nonlocal mapp #we are just adding to existing, if we had to reassing then would have neened global
+    #have to update mapp with the urls from json
+    mapp = existing_urls
     for x in urls:
-        temp=generateKey()
-        print(temp,x)
-        mapp[temp] = x    #url_map["abc123"] = "https://example.com" 
+        if x not in existing_urls:
+            temp=generateKey()
+            print(temp,x)
+            mapp[temp] = x    #url_map["abc123"] = "https://example.com"
+
+    with open("urlMap.json","w") as f:
+        json.dump(mapp,f)
     
 def fetch(key:str):
     # return mapp[key]
     return mapp.get(key,'not found')
 
 if __name__ == "__main__":
-    print("hi")
-    main(["abcdefghijklmnopfwcwfgge.com","ghkfnoaefnlfnlwnfofijrf.com"])
+    with open("urls.txt") as f:
+        urls=[line.strip() for line in f.readlines() ]
+    main(urls)
     print(fetch("3"))
