@@ -3,6 +3,24 @@ import json
 
 counter = 0
 
+digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+def encode(num:int):
+    divisor = len(digits)
+    ans=[]
+    while num/divisor>0:
+        ans.append(num/divisor)
+        num = num/divisor
+    ans.reverse()
+    return ans
+
+def decode(key:str):
+    ans=0
+    for ch in key:
+        char=digits.get(ch)
+        ans=ans*len(digits)+char
+    return ans
+
 def generateKey():
     global counter #since we are reassigning counter, have to tell py that counter is global
     counter+=1
