@@ -6,18 +6,19 @@ counter = 0
 digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 def encode(num:int):
+    if num==0: 
+        return digits[0]
     divisor = len(digits)
-    ans=[]
-    while num/divisor>0:
-        ans.append(num/divisor)
-        num = num/divisor
-    ans.reverse()
+    ans=""
+    while num>0:
+        num,rem=divmod(num,divisor) #this will give us % for rem and // for quotient for new num
+        ans=digits[rem]+ans
     return ans
 
 def decode(key:str):
     ans=0
     for ch in key:
-        char=digits.get(ch)
+        char=digits.index(ch) #get works in maps in python but for strings we need to use index
         ans=ans*len(digits)+char
     return ans
 
@@ -28,8 +29,18 @@ def generateKey():
 
 mapp = {}
 
+def initalise_counter():
+        global counter
+        try:
+            with open("urlMap.json","r") as f:
+                exisiting=json.load(f)
+                mapp.update(exisiting)
+                if mapp:
+                    counter = max(int(k) for k,v in mapp.items())
+        except:
+            counter = 0
 
-def main(urls:[]):
+def main(urls):
     with open("urlMap.json") as f:
         # existing_urls=[lines.strip() for lines in f.readlines()] - wrong cause json has everything in 1 line
         existing_urls=json.load(f)
