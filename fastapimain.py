@@ -1,12 +1,20 @@
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from main import encode, decode, mapp, generateKey, initalise_counter
 from pydantic import BaseModel
 import json
 
 try:
     with open("urlMap.json","r") as f:
-        exisiting=json.load(f)
-        mapp.update(exisiting)
+        # exisiting=json.load(f)
+        # mapp.update(exisiting)
+        content=f.read().strip()
+        if content:
+            content_existing=json.load(content)
+            mapp.update(content_existing)
+        else:
+            mapp={}
+        
 
 except FileNotFoundError:
     mapp={}
@@ -47,5 +55,16 @@ async def fetchURL(key:str):
     original_url=mapp.get(str(original_key))
     if original_url: return {"url": original_url}
     else: return {"url": "error"}
+
+@app.get("/{key}")
+async def redirectURL(key:str):
+    original_key=str(decode(key))
+    original_url=mapp.get(original_key)
+    if original_url:
+        return RedirectResponse(url=original_url)
+    else:
+        return {"error":"url not found"}
+
+
 
 # if __name__ == "__main__":
