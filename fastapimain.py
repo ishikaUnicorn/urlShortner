@@ -1,25 +1,26 @@
+from database.connection import get_connection
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
-from main import encode, decode, mapp, generateKey, initalise_counter
+from main import encode, decode, insert_url, fetch_url, get_latest_id
 from pydantic import BaseModel
 import json
 
-try:
-    with open("urlMap.json","r") as f:
-        # exisiting=json.load(f)
-        # mapp.update(exisiting)
-        content=f.read().strip()
-        if content:
-            content_existing=json.load(content)
-            mapp.update(content_existing)
-        else:
-            mapp={}
+# try:
+#     with open("urlMap.json","r") as f:
+#         # exisiting=json.load(f)
+#         # mapp.update(exisiting)
+#         content=f.read().strip()
+#         if content:
+#             content_existing=json.load(content)
+#             mapp.update(content_existing)
+#         else:
+#             mapp={}
         
 
-except FileNotFoundError:
-    mapp={}
+# except FileNotFoundError:
+#     mapp={}
 
-initalise_counter()
+# initalise_counter()
 
 app = FastAPI()
 
@@ -28,42 +29,53 @@ async def root():
     return {"message": "Hello World"}
 
 @app.get("/check")
-async def root():
+async def check():
     return {"message": "check World"}
 
 class URLCheck(BaseModel):
     url:str
 
 @app.post("/shorten")
-async def shortenURL(url_check:URLCheck):
-    original_url = url_check.url
-    #case1 - check if url already exists in our database
-    for k,v in mapp.items():
-        if v==original_url: #found url in our mapp
-            return({"short_url": encode(int(k))})
-    #case2 - we dont have it so need to encode it, store in mapp and return new key
-    new_id = int(generateKey())
-    new_url=encode(new_id)
-    mapp[str(new_id)]=original_url
-    with open("urlMap.json","w") as f:
-        json.dump(mapp,f)
-    return {"short_url":new_url}
+async def shorten_url(url_check: URLCheck):
+    original_url = url_check.url.strip()
+    if not original_url.startswith(("http://", "https://")):
+        original_url = "https://" + original_url
+
+    # 1️⃣ Check if URL already exists in DB
+    # (We’ll fetch all URLs and check if it's present)
+    # For simplicity, we can do a select where original_url = ?
+    import sqlite3
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT short_code FROM urls WHERE original_url = ?", (original_url,))
+    row = cursor.fetchone()
+    conn.close()
+
+    if row:  # URL already exists
+        return {"short_url": row["short_code"]}
+
+    # 2️⃣ URL not found — create new one
+    new_id = get_latest_id() + 1
+    short_code = encode(new_id)
+    insert_url(short_code, original_url)
+    return {"short_url": short_code}
+
 
 @app.get("/fetch/{key}")
-async def fetchURL(key:str):
-    original_key=decode(str(key))
-    original_url=mapp.get(str(original_key))
-    if original_url: return {"url": original_url}
-    else: return {"url": "error"}
+async def fetch_url_by_key(key:str):
+    original_key=fetch_url(key)
+    if original_key!="not found":
+        return {"url": original_key}
+    else: return {"url": "URL not found"}
 
 @app.get("/{key}")
-async def redirectURL(key:str):
-    original_key=str(decode(key))
-    original_url=mapp.get(original_key)
-    if original_url:
+async def redirect_url(key:str):
+    original_url=fetch_url(key)
+    print(f"Redirect requested for {key} → {original_url}")
+    if original_url!="not found":
         return RedirectResponse(url=original_url)
     else:
-        return {"error":"url not found"}
+        return {"error":"URL not found"}
 
 
 
